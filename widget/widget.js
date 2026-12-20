@@ -2,7 +2,7 @@
   const script = document.currentScript;
   const TENANT = script.getAttribute('data-tenant') || 'default';
   const THEME_ATTR = script.getAttribute('data-theme');
-  const API_URL = script.getAttribute('data-api') || 'https://chat.domain.com';
+  const API_URL = script.getAttribute('data-api') || 'http://167.71.210.97';
 
   let tenantConfig = {
     headerTitle: 'Customer Service',

@@ -268,7 +268,7 @@ router.post('/upload-avatar', async (req, res) => {
 
     await fs.writeFile(filepath, buffer);
 
-    const url = 'https://chat.domain.com/uploads/avatars/' + filename;
+    const url = 'http://167.71.210.97/uploads/avatars/' + filename;
 
     await prisma.tenant.update({
       where: { id: req.tenantId },

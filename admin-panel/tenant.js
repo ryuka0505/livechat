@@ -1,4 +1,4 @@
-const API = 'https://chat.domain.com';
+const API = 'http://167.71.210.97';
 const token = localStorage.getItem('token');
 const user = JSON.parse(localStorage.getItem('user') || 'null');
 
@@ -745,12 +745,12 @@ async function loadEmbed() {
   const slug = tenantData?.slug || user.tenant?.slug;
   const theme = tenantData?.themeColor || '#2563eb';
   const snippet = '<script \n' +
-    '  src="https://chat.domain.com/widget.js"\n' +
+    '  src="http://167.71.210.97/widget.js"\n' +
     '  data-tenant="' + slug + '"\n' +
     '  data-theme="' + theme + '">\n' +
     '<\/script>';
   document.getElementById('embedCode').textContent = snippet;
-  const previewUrl = 'https://chat.domain.com/test/?tenant=' + slug;
+  const previewUrl = 'http://167.71.210.97/test/?tenant=' + slug;
   document.getElementById('previewFrame').src = previewUrl;
 
   document.getElementById('copyEmbedBtn').onclick = () => {

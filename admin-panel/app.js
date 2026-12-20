@@ -1,4 +1,4 @@
-const API = 'https://chat.domain.com';
+const API = 'http://167.71.210.97';
 const token = localStorage.getItem('token');
 const user = JSON.parse(localStorage.getItem('user') || 'null');
 
