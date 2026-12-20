@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Test Widget Livechat</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 800px; margin: 50px auto;
+      padding: 20px; background: #f8fafc; color: #0f172a; }
+    h1 { color: #2563eb; }
+    .card { background: white; padding: 30px; border-radius: 12px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.05); }
+    code { background: #f1f5f9; padding: 2px 6px; border-radius: 4px; font-size: 14px; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>🧪 Test Widget Livechat</h1>
+    <p>Klik bubble chat 💬 di pojok kanan bawah.</p>
+    <hr>
+    <p><strong>Coba ketik:</strong></p>
+    <ul>
+      <li><code>ada promo apa?</code> → template promo</li>
+      <li><code>cara pembayaran</code> → cara pembayaran</li>
+      <li><code>mau ngomong sama admin</code> → handover</li>
+      <li><code>halo</code> → sapaan</li>
+    </ul>
+  </div>
+
+  <!-- Ganti data-tenant dengan slug toko/website kamu, dan sesuaikan data-greeting -->
+  <script
+    src="https://chat.domain.com/widget.js"
+    data-tenant="toko1"
+    data-theme="#2563eb"
+    data-api="https://chat.domain.com"
+    data-greeting="Halo! 👋 Selamat datang. Ada yang bisa kami bantu?">
+  </script>
+</body>
+</html>

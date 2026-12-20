@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard Tenant</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-100 min-h-screen">
+
+  <div id="notifBanner" class="hidden fixed top-0 left-0 right-0 bg-red-500 text-white py-3 px-4 z-[60] shadow-lg">
+    <div class="max-w-7xl mx-auto flex items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <span class="animate-pulse text-2xl">🔔</span>
+        <div>
+          <div class="font-semibold">Ada customer yang butuh bantuan!</div>
+          <div class="text-xs opacity-90" id="notifDetail">Buka tab Inbox untuk lihat detail</div>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <button onclick="goToPriority()" class="bg-white text-red-600 px-3 py-1.5 rounded text-sm font-semibold hover:bg-red-50">Lihat Sekarang</button>
+        <button onclick="dismissBanner()" class="text-white/80 hover:text-white text-xl leading-none px-2">✕</button>
+      </div>
+    </div>
+  </div>
+
+  <nav class="bg-white shadow-sm border-b">
+    <div class="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <span class="text-2xl">🏢</span>
+        <div>
+          <h1 class="font-bold text-slate-800" id="tenantName">—</h1>
+          <p class="text-xs text-slate-500" id="tenantSlug">—</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-4">
+        <button id="muteBtn" class="text-sm text-slate-600 hover:text-slate-800" title="Suara notif">🔔</button>
+        <p class="text-sm text-slate-600" id="userEmail">—</p>
+        <button id="logoutBtn" class="text-sm text-red-600 hover:text-red-700 font-medium">Logout</button>
+      </div>
+    </div>
+  </nav>
+
+  <main class="max-w-7xl mx-auto px-6 py-8">
+    <div class="bg-white rounded-xl shadow-sm">
+      <div class="border-b px-6 flex gap-6 overflow-x-auto">
+        <button class="tab-btn py-4 font-medium text-blue-600 border-b-2 border-blue-600 whitespace-nowrap" data-tab="intents">💬 Template Jawaban</button>
+        <button class="tab-btn py-4 font-medium text-slate-500 border-b-2 border-transparent whitespace-nowrap relative" data-tab="inbox">
+          📥 Inbox Chat
+          <span id="priorityBadge" class="hidden absolute top-2 -right-1 bg-red-500 text-white text-xs rounded-full px-1.5 py-0.5 font-bold min-w-[20px] text-center">0</span>
+        </button>
+        <button class="tab-btn py-4 font-medium text-slate-500 border-b-2 border-transparent whitespace-nowrap" data-tab="handover">🎛️ Handover Rules</button>
+        <button class="tab-btn py-4 font-medium text-slate-500 border-b-2 border-transparent whitespace-nowrap" data-tab="settings">⚙️ Setting</button>
+        <button class="tab-btn py-4 font-medium text-slate-500 border-b-2 border-transparent whitespace-nowrap" data-tab="ai">🤖 AI</button>
+        <button class="tab-btn py-4 font-medium text-slate-500 border-b-2 border-transparent whitespace-nowrap" data-tab="retention">🗄️ Retensi Data</button>
+        <button class="tab-btn py-4 font-medium text-slate-500 border-b-2 border-transparent whitespace-nowrap" data-tab="embed">📦 Kode Embed</button>
+      </div>
+
+      <div class="p-6">
+
+        <!-- TAB INTENTS -->
+        <div id="tab-intents">
+          <div class="flex justify-between mb-4">
+            <div>
+              <h2 class="font-semibold text-lg">Template Jawaban</h2>
+              <p class="text-sm text-slate-500">Balasan otomatis. Placeholder: <code class="bg-slate-100 px-1 rounded">{nama}</code> <code class="bg-slate-100 px-1 rounded">{user}</code> <code class="bg-slate-100 px-1 rounded">{bot}</code> <code class="bg-slate-100 px-1 rounded">{tenant}</code> <code class="bg-slate-100 px-1 rounded">{waktu}</code></p>
+            </div>
+            <button id="addIntentBtn" class="bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-4 py-2 rounded-lg h-fit">+ Tambah Intent</button>
+          </div>
+          <div class="space-y-3" id="intentList"></div>
+        </div>
+
+        <!-- TAB INBOX -->
+        <div id="tab-inbox" class="hidden">
+          <div class="flex justify-between mb-4 items-center">
+            <div>
+              <h2 class="font-semibold text-lg">Inbox Chat</h2>
+              <p class="text-sm text-slate-500">Percakapan masuk dari pengunjung</p>
+            </div>
+            <div class="flex gap-2">
+              <select id="statusFilter" class="text-sm border rounded-lg px-3 py-2">
+                <option value="">Semua Status</option>
+                <option value="priority">🔴 Priority</option>
+                <option value="human">👤 Admin</option>
+                <option value="ai">🤖 AI</option>
+                <option value="closed">✅ Selesai</option>
+              </select>
+              <button id="refreshInbox" class="text-sm bg-slate-600 hover:bg-slate-700 text-white px-3 py-2 rounded-lg">🔄 Refresh</button>
+            </div>
+          </div>
+          <div id="inboxList" class="space-y-2"></div>
+        </div>
+
+        <!-- TAB HANDOVER -->
+        <div id="tab-handover" class="hidden">
+          <div class="flex justify-between mb-4 items-center">
+            <div>
+              <h2 class="font-semibold text-lg">🎛️ Aturan Handover</h2>
+              <p class="text-sm text-slate-500">Kapan AI alihkan ke admin manusia</p>
+            </div>
+            <button id="addRuleBtn" class="bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-4 py-2 rounded-lg">+ Tambah Rule</button>
+          </div>
+          <div class="space-y-3" id="ruleList"></div>
+        </div>
+
+        <!-- TAB SETTINGS -->
+        <div id="tab-settings" class="hidden">
+          <h2 class="font-semibold text-lg mb-4">Setting Widget</h2>
+          <form id="settingsForm" class="max-w-3xl space-y-6">
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-sm font-medium mb-1">Nama Tenant</label>
+                <input name="name" id="setName" class="w-full px-3 py-2 border rounded-lg">
+              </div>
+              <div>
+                <label class="block text-sm font-medium mb-1">Warna Tema</label>
+                <input name="themeColor" id="setThemeColor" type="color" class="w-full h-10 border rounded-lg">
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-sm font-medium mb-1">🏷️ Header Title</label>
+                <input name="headerTitle" id="setHeaderTitle" placeholder="Customer Service" class="w-full px-3 py-2 border rounded-lg">
+              </div>
+              <div>
+                <label class="block text-sm font-medium mb-1">🟢 Status Bot</label>
+                <input name="botStatus" id="setBotStatus" placeholder="Online" class="w-full px-3 py-2 border rounded-lg">
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-sm font-medium mb-1">🤖 Nama Bot</label>
+                <input name="botName" id="setBotName" placeholder="Customer Service" class="w-full px-3 py-2 border rounded-lg">
+              </div>
+              <div>
+                <label class="block text-sm font-medium mb-1">👔 Role Bot</label>
+                <input name="botRole" id="setBotRole" placeholder="CS" class="w-full px-3 py-2 border rounded-lg">
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-sm font-medium mb-1">👤 Label Field User</label>
+              <input name="labelUsername" id="setLabelUsername" placeholder="User" class="w-full px-3 py-2 border rounded-lg">
+            </div>
+
+            <div>
+              <label class="block text-sm font-medium mb-1">🖼️ Avatar Bot</label>
+              <div class="flex items-center gap-4">
+                <div id="avatarPreview" class="w-16 h-16 rounded-full bg-slate-100 flex items-center justify-center text-3xl border-2 border-slate-200 overflow-hidden">🤖</div>
+                <div class="flex-1">
+                  <input type="file" id="avatarFile" accept="image/png,image/jpeg,image/webp,image/gif" class="hidden">
+                  <button type="button" id="uploadAvatarBtn" class="bg-slate-600 hover:bg-slate-700 text-white text-sm px-4 py-2 rounded-lg">Upload</button>
+                  <button type="button" id="removeAvatarBtn" class="text-sm text-red-600 hover:text-red-700 ml-2">Hapus</button>
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-sm font-medium mb-1">💬 Template Sapaan Awal</label>
+              <textarea name="greetingTemplate" id="setGreetingTemplate" rows="3" class="w-full px-3 py-2 border rounded-lg font-mono text-sm"></textarea>
+              <div class="mt-2 p-3 bg-slate-50 rounded-lg border">
+                <p class="text-xs text-slate-500 mb-1">Preview:</p>
+                <p class="text-sm text-slate-800" id="greetingPreview">Halo Ucup! 👋</p>
+              </div>
+            </div>
+
+            <!-- FORM CONFIG -->
+            <div class="border-t pt-6">
+              <h3 class="font-semibold mb-1">📝 Form Pre-Chat</h3>
+              <p class="text-xs text-slate-500 mb-4">Atur tampilan form sebelum customer mulai chat</p>
+
+              <div class="space-y-4">
+                <div class="flex items-center gap-3 p-4 bg-slate-50 rounded-lg">
+                  <input type="checkbox" id="formAskName" class="w-5 h-5">
+                  <div>
+                    <label for="formAskName" class="font-medium">Minta Nama Customer</label>
+                    <p class="text-xs text-slate-500">Kalau OFF, cuma minta User saja</p>
+                  </div>
+                </div>
+                <div>
+                  <label class="block text-sm font-medium mb-1">Header Form</label>
+                  <input id="formHeaderText" placeholder="Selamat datang 👋" class="w-full px-3 py-2 border rounded-lg">
+                </div>
+                <div>
+                  <label class="block text-sm font-medium mb-1">Subtitle</label>
+                  <input id="formSubtitle" placeholder="Isi data dulu ya" class="w-full px-3 py-2 border rounded-lg">
+                </div>
+                <div>
+                  <label class="block text-sm font-medium mb-1">Text Tombol</label>
+                  <input id="formButtonText" placeholder="Mulai Chat" class="w-full px-3 py-2 border rounded-lg">
+                </div>
+                <div>
+                  <label class="block text-sm font-medium mb-1">Teks Promo (opsional)</label>
+                  <textarea id="formPromoText" rows="2" class="w-full px-3 py-2 border rounded-lg"></textarea>
+                </div>
+                <div>
+                  <div class="flex justify-between items-center mb-2">
+                    <label class="block text-sm font-medium">Field Tambahan</label>
+                    <button type="button" id="addFieldBtn" class="text-blue-600 hover:text-blue-700 text-sm font-medium">+ Tambah Field</button>
+                  </div>
+                  <div id="extraFieldsList" class="space-y-2"></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-sm font-medium mb-1">📱 WhatsApp Admin</label>
+                <input name="waNumber" id="setWaNumber" placeholder="62812xxxxxxx" class="w-full px-3 py-2 border rounded-lg">
+              </div>
+              <div>
+                <label class="block text-sm font-medium mb-1">💬 Telegram Chat ID</label>
+                <input name="tgChatId" id="setTgChatId" placeholder="-100xxxxxxx" class="w-full px-3 py-2 border rounded-lg">
+              </div>
+            </div>
+
+            <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white font-medium px-6 py-2 rounded-lg">Simpan Setting</button>
+          </form>
+        </div>
+
+        <!-- TAB AI -->
+        <div id="tab-ai" class="hidden">
+          <h2 class="font-semibold text-lg mb-2">🤖 Setting AI</h2>
+          <p class="text-sm text-slate-500 mb-6">Aktifkan AI untuk jawab pertanyaan di luar template</p>
+
+          <form id="aiForm" class="max-w-2xl space-y-5">
+            <div class="flex items-center gap-3 p-4 bg-slate-50 rounded-lg">
+              <input type="checkbox" id="aiEnabled" class="w-5 h-5">
+              <div>
+                <label for="aiEnabled" class="font-medium">Aktifkan AI</label>
+                <p class="text-xs text-slate-500">Kalau OFF, cuma pakai template + fallback menu</p>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-sm font-medium mb-1">Provider</label>
+                <select id="aiProvider" class="w-full px-3 py-2 border rounded-lg">
+                  <option value="openai">OpenAI</option>
+                  <option value="groq">Groq (gratis)</option>
+                  <option value="gemini">Google Gemini</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-sm font-medium mb-1">Model</label>
+                <input id="aiModel" placeholder="gpt-4o-mini" class="w-full px-3 py-2 border rounded-lg">
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-sm font-medium mb-1">API Key</label>
+              <div class="flex gap-2">
+                <input id="aiApiKey" type="password" placeholder="sk-xxxxx" class="flex-1 px-3 py-2 border rounded-lg font-mono text-sm">
+                <button type="button" id="testAiBtn" class="bg-slate-600 hover:bg-slate-700 text-white px-4 py-2 rounded-lg text-sm">Test</button>
+              </div>
+              <p id="aiTestResult" class="text-xs mt-2"></p>
+              <p class="text-xs text-slate-500 mt-1">Disimpan plain text — pakai key yang terbatas billing</p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-sm font-medium mb-1">Temperature (0-2)</label>
+                <input id="aiTemperature" type="number" step="0.1" min="0" max="2" class="w-full px-3 py-2 border rounded-lg">
+                <p class="text-xs text-slate-500 mt-1">0 = konsisten, 2 = kreatif</p>
+              </div>
+              <div>
+                <label class="block text-sm font-medium mb-1">Max Tokens</label>
+                <input id="aiMaxTokens" type="number" class="w-full px-3 py-2 border rounded-lg">
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-sm font-medium mb-1">System Prompt (opsional)</label>
+              <textarea id="aiSystemPrompt" rows="4" class="w-full px-3 py-2 border rounded-lg font-mono text-sm" placeholder="Kamu CS untuk {tenant}. Bersikap ramah dan profesional. Panggil customer dengan 'Kak'. Kalau tidak yakin, balas __HANDOVER__"></textarea>
+            </div>
+
+            <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white font-medium px-6 py-2 rounded-lg">Simpan Setting AI</button>
+          </form>
+        </div>
+
+        <!-- TAB RETENTION -->
+        <div id="tab-retention" class="hidden">
+          <h2 class="font-semibold text-lg mb-2">🗄️ Retensi Data</h2>
+          <p class="text-sm text-slate-500 mb-6">Berapa lama chat disimpan sebelum dihapus</p>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+            <div class="bg-slate-50 rounded-lg p-4">
+              <p class="text-xs text-slate-500 mb-1">Total Sesi</p>
+              <p class="text-2xl font-bold" id="retStatSessions">—</p>
+            </div>
+            <div class="bg-slate-50 rounded-lg p-4">
+              <p class="text-xs text-slate-500 mb-1">Total Pesan</p>
+              <p class="text-2xl font-bold" id="retStatMessages">—</p>
+            </div>
+            <div class="bg-slate-50 rounded-lg p-4">
+              <p class="text-xs text-slate-500 mb-1">Status</p>
+              <p class="text-sm mt-1" id="retStatStatus">—</p>
+            </div>
+          </div>
+
+          <form id="retentionForm" class="max-w-xl space-y-4">
+            <div class="flex items-center gap-3 p-4 bg-slate-50 rounded-lg">
+              <input type="checkbox" id="retEnabled" class="w-5 h-5">
+              <div>
+                <label for="retEnabled" class="font-medium">Aktifkan Auto-Hapus</label>
+              </div>
+            </div>
+            <div>
+              <label class="block text-sm font-medium mb-1">Simpan chat selama</label>
+              <select id="retDays" class="w-full px-3 py-2 border rounded-lg">
+                <option value="1">1 hari (default)</option>
+                <option value="3">3 hari</option>
+                <option value="7">7 hari</option>
+                <option value="14">14 hari</option>
+                <option value="30">30 hari</option>
+                <option value="90">90 hari</option>
+              </select>
+            </div>
+            <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white font-medium px-6 py-2 rounded-lg">Simpan</button>
+          </form>
+        </div>
+
+        <!-- TAB EMBED -->
+        <div id="tab-embed" class="hidden">
+          <h2 class="font-semibold text-lg mb-2">📦 Kode Embed</h2>
+          <p class="text-sm text-slate-500 mb-6">Copy kode, tempel di website</p>
+
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div>
+              <h3 class="font-semibold mb-2">1️⃣ Kode Embed</h3>
+              <div class="bg-slate-900 text-slate-100 rounded-lg p-4 font-mono text-xs overflow-x-auto">
+                <pre id="embedCode">Loading...</pre>
+              </div>
+              <button id="copyEmbedBtn" class="mt-3 w-full bg-blue-600 hover:bg-blue-700 text-white font-medium px-4 py-2.5 rounded-lg">📋 Copy Kode</button>
+
+              <h3 class="font-semibold mt-6 mb-2">2️⃣ Panduan</h3>
+              <div class="bg-slate-50 rounded-lg p-4 text-sm space-y-2">
+                <p><strong>1.</strong> Klik "Copy Kode"</p>
+                <p><strong>2.</strong> Buka file HTML website</p>
+                <p><strong>3.</strong> Cari <code class="bg-white px-1 border rounded">&lt;/body&gt;</code></p>
+                <p><strong>4.</strong> Paste kode sebelum <code class="bg-white px-1 border rounded">&lt;/body&gt;</code></p>
+                <p><strong>5.</strong> Save & refresh</p>
+              </div>
+            </div>
+
+            <div>
+              <h3 class="font-semibold mb-2">🎨 Preview Live</h3>
+              <div class="border-2 border-dashed border-slate-300 rounded-lg overflow-hidden bg-slate-50" style="height: 500px;">
+                <iframe id="previewFrame" class="w-full h-full" style="border:none;"></iframe>
+              </div>
+              <button id="openTestBtn" class="mt-3 w-full bg-slate-600 hover:bg-slate-700 text-white font-medium px-4 py-2 rounded-lg">🔗 Buka di Tab Baru</button>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </main>
+
+  <!-- MODAL INTENT -->
+  <div id="intentModal" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+    <div class="bg-white rounded-xl p-6 w-full max-w-2xl max-h-[90vh] overflow-y-auto">
+      <h3 class="font-bold text-lg mb-4" id="intentModalTitle">Tambah Intent</h3>
+      <form id="intentForm" class="space-y-4">
+        <input type="hidden" name="id">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-sm font-medium mb-1">Tag</label>
+            <input name="tag" required placeholder="cek_pesanan" class="w-full px-3 py-2 border rounded-lg font-mono text-sm">
+          </div>
+          <div>
+            <label class="block text-sm font-medium mb-1">Prioritas</label>
+            <input name="priority" type="number" value="0" class="w-full px-3 py-2 border rounded-lg">
+            <p class="text-xs text-slate-500 mt-1">Besar = dicek dulu. Handover 10, template 0</p>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-sm font-medium mb-1">Keywords (pisah koma)</label>
+          <textarea name="keywords" rows="2" placeholder="pesanan belum masuk, kapan dikirim, cek resi" class="w-full px-3 py-2 border rounded-lg text-sm"></textarea>
+        </div>
+
+        <div>
+          <label class="block text-sm font-medium mb-1">Jawaban Bot (default)</label>
+          <textarea name="response" required rows="3" class="w-full px-3 py-2 border rounded-lg font-mono text-sm"></textarea>
+        </div>
+
+        <div class="border-t pt-4">
+          <h4 class="font-semibold mb-2">🔁 Multi-Response (opsional)</h4>
+          <p class="text-xs text-slate-500 mb-2">Kalau diisi, bot bakal balas beda tiap hit. Kosongkan untuk pakai Jawaban Bot di atas.</p>
+
+          <div class="space-y-2">
+            <div>
+              <label class="block text-xs text-slate-600 mb-1">Balasan Hit 1</label>
+              <textarea name="responseHit1" rows="2" class="w-full px-3 py-2 border rounded-lg font-mono text-sm" placeholder="Balasan pertama"></textarea>
+            </div>
+            <div>
+              <label class="block text-xs text-slate-600 mb-1">Balasan Hit 2</label>
+              <textarea name="responseHit2" rows="2" class="w-full px-3 py-2 border rounded-lg font-mono text-sm"></textarea>
+            </div>
+            <div>
+              <label class="block text-xs text-slate-600 mb-1">Balasan Hit 3 (kalau threshold 3, ini handover)</label>
+              <textarea name="responseHit3" rows="2" class="w-full px-3 py-2 border rounded-lg font-mono text-sm"></textarea>
+            </div>
+          </div>
+
+          <div class="mt-3">
+            <label class="block text-sm font-medium mb-1">Handover Setelah Berapa Kali?</label>
+            <input name="handoverAfter" type="number" value="3" min="1" max="10" class="w-full px-3 py-2 border rounded-lg">
+          </div>
+
+          <div class="mt-3">
+            <label class="block text-sm font-medium mb-1">Balasan Handover</label>
+            <textarea name="handoverResponse" rows="2" class="w-full px-3 py-2 border rounded-lg font-mono text-sm" placeholder="Baik kak, saya sambungkan ke admin ya 🙏"></textarea>
+          </div>
+        </div>
+
+        <div class="border-t pt-4">
+          <div class="flex items-center gap-3 p-3 bg-slate-50 rounded-lg">
+            <input type="checkbox" name="isPending" id="isPending" class="w-5 h-5">
+            <div>
+              <label for="isPending" class="font-medium text-sm">Mode Pending</label>
+              <p class="text-xs text-slate-500">Bot kirim balasan pertama, lalu balasan kedua setelah 5 detik</p>
+            </div>
+          </div>
+
+          <div class="mt-3">
+            <label class="block text-sm font-medium mb-1">Balasan Pending (setelah 5 detik)</label>
+            <textarea name="pendingResponse" rows="2" class="w-full px-3 py-2 border rounded-lg font-mono text-sm" placeholder="Status masih dalam proses, mohon ditunggu 🙏"></textarea>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <input type="checkbox" name="isActive" id="intentActive" checked>
+          <label for="intentActive" class="text-sm">Aktif</label>
+        </div>
+
+        <div class="flex gap-2 justify-end pt-2">
+          <button type="button" class="cancel-modal px-4 py-2 text-slate-600 hover:bg-slate-100 rounded-lg">Batal</button>
+          <button type="submit" class="px-4 py-2 bg-blue-600 text-white rounded-lg">Simpan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL HANDOVER RULE -->
+  <div id="ruleModal" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+    <div class="bg-white rounded-xl p-6 w-full max-w-lg max-h-[90vh] overflow-y-auto">
+      <h3 class="font-bold text-lg mb-4" id="ruleModalTitle">Tambah Rule Handover</h3>
+      <form id="ruleForm" class="space-y-4">
+        <input type="hidden" name="id">
+        <div>
+          <label class="block text-sm font-medium mb-1">Tipe Rule</label>
+          <select name="ruleType" id="ruleTypeSelect" class="w-full px-3 py-2 border rounded-lg">
+            <option value="explicit_request">🙋 Eksplisit Minta Admin</option>
+            <option value="keyword">⚠️ Kata Komplain</option>
+            <option value="failed_count">🔁 Gagal Paham N Kali</option>
+          </select>
+        </div>
+        <div id="configExplicit" class="rule-config">
+          <label class="block text-sm font-medium mb-1">Keywords</label>
+          <input name="keywordsExplicit" id="keywordsExplicit" placeholder="admin, cs, manusia" class="w-full px-3 py-2 border rounded-lg">
+        </div>
+        <div id="configKeyword" class="rule-config hidden">
+          <label class="block text-sm font-medium mb-1">Keywords Komplain</label>
+          <input name="keywordsKeyword" id="keywordsKeyword" placeholder="tipu, penipuan" class="w-full px-3 py-2 border rounded-lg">
+        </div>
+        <div id="configFailed" class="rule-config hidden">
+          <label class="block text-sm font-medium mb-1">Threshold</label>
+          <input name="threshold" id="thresholdInput" type="number" min="1" max="10" value="5" class="w-full px-3 py-2 border rounded-lg">
+        </div>
+        <div class="flex items-center gap-2">
+          <input type="checkbox" name="isActive" id="ruleActive" checked>
+          <label for="ruleActive" class="text-sm">Aktif</label>
+        </div>
+        <div class="flex gap-2 justify-end pt-2">
+          <button type="button" class="cancel-rule-modal px-4 py-2 text-slate-600 hover:bg-slate-100 rounded-lg">Batal</button>
+          <button type="submit" class="px-4 py-2 bg-blue-600 text-white rounded-lg">Simpan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL SESSION -->
+  <div id="sessionModal" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+    <div class="bg-white rounded-xl w-full max-w-2xl max-h-[90vh] flex flex-col">
+      <div class="p-4 border-b flex justify-between items-center">
+        <div>
+          <h3 class="font-bold">Detail Percakapan</h3>
+          <p class="text-xs text-slate-500" id="sessionInfo">—</p>
+        </div>
+        <button class="close-session text-slate-500 hover:text-slate-800 text-2xl leading-none">✕</button>
+      </div>
+      <div id="sessionExtra" class="px-4 py-2 bg-blue-50 border-b text-xs text-blue-800 hidden"></div>
+      <div id="sessionMessages" class="flex-1 overflow-y-auto p-4 bg-slate-50 space-y-2"></div>
+      <div class="p-4 border-t flex gap-2">
+        <input id="replyInput" placeholder="Balas sebagai admin..." class="flex-1 px-3 py-2 border rounded-lg">
+        <button id="replyBtn" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg font-medium">Kirim</button>
+        <button id="closeSessionBtn" class="bg-slate-200 hover:bg-slate-300 px-4 py-2 rounded-lg font-medium">Tutup</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="tenant.js"></script>
+</body>
+</html>

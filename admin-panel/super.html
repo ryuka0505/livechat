@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Super Admin — Dashboard</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-100 min-h-screen">
+
+  <nav class="bg-white shadow-sm border-b">
+    <div class="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <span class="text-2xl">🛡️</span>
+        <div>
+          <h1 class="font-bold text-slate-800">Super Admin</h1>
+          <p class="text-xs text-slate-500" id="userEmail">—</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-3">
+        <button id="changePassBtn" class="text-sm text-slate-600 hover:text-slate-800 font-medium">
+          🔑 Ganti Password
+        </button>
+        <button id="logoutBtn" class="text-sm text-red-600 hover:text-red-700 font-medium">Logout</button>
+      </div>
+    </div>
+  </nav>
+
+  <main class="max-w-7xl mx-auto px-6 py-8">
+
+    <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-8">
+      <div class="bg-white rounded-xl p-5 shadow-sm">
+        <p class="text-sm text-slate-500">Total Tenant</p>
+        <p class="text-3xl font-bold text-slate-800" id="statTenants">—</p>
+      </div>
+      <div class="bg-white rounded-xl p-5 shadow-sm">
+        <p class="text-sm text-slate-500">Total User</p>
+        <p class="text-3xl font-bold text-slate-800" id="statUsers">—</p>
+      </div>
+      <div class="bg-white rounded-xl p-5 shadow-sm">
+        <p class="text-sm text-slate-500">Total Sesi</p>
+        <p class="text-3xl font-bold text-slate-800" id="statSessions">—</p>
+      </div>
+      <div class="bg-white rounded-xl p-5 shadow-sm">
+        <p class="text-sm text-slate-500">Total Intents</p>
+        <p class="text-3xl font-bold text-slate-800" id="statIntents">—</p>
+      </div>
+    </div>
+
+    <div class="bg-white rounded-xl shadow-sm">
+      <div class="border-b px-6 flex gap-6">
+        <button class="tab-btn py-4 font-medium text-blue-600 border-b-2 border-blue-600" data-tab="tenants">🏢 Tenants</button>
+        <button class="tab-btn py-4 font-medium text-slate-500 border-b-2 border-transparent" data-tab="users">👥 Users</button>
+      </div>
+
+      <div class="p-6">
+
+        <!-- TAB TENANTS -->
+        <div id="tab-tenants">
+          <div class="flex justify-between mb-4">
+            <h2 class="font-semibold text-lg">Daftar Tenant</h2>
+            <button id="addTenantBtn" class="bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-4 py-2 rounded-lg">
+              + Tambah Tenant
+            </button>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm">
+              <thead class="bg-slate-50 border-b">
+                <tr>
+                  <th class="text-left px-4 py-3 font-medium text-slate-600">Slug</th>
+                  <th class="text-left px-4 py-3 font-medium text-slate-600">Nama</th>
+                  <th class="text-left px-4 py-3 font-medium text-slate-600">Bot</th>
+                  <th class="text-left px-4 py-3 font-medium text-slate-600">Sesi</th>
+                  <th class="text-left px-4 py-3 font-medium text-slate-600">Intents</th>
+                  <th class="text-left px-4 py-3 font-medium text-slate-600">Users</th>
+                  <th class="text-left px-4 py-3 font-medium text-slate-600">Status</th>
+                  <th class="text-right px-4 py-3 font-medium text-slate-600">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="tenantList"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- TAB USERS -->
+        <div id="tab-users" class="hidden">
+          <div class="flex justify-between mb-4">
+            <h2 class="font-semibold text-lg">Daftar User</h2>
+            <button id="addUserBtn" class="bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-4 py-2 rounded-lg">
+              + Tambah User
+            </button>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm">
+              <thead class="bg-slate-50 border-b">
+                <tr>
+                  <th class="text-left px-4 py-3 font-medium text-slate-600">Email</th>
+                  <th class="text-left px-4 py-3 font-medium text-slate-600">Nama</th>
+                  <th class="text-left px-4 py-3 font-medium text-slate-600">Role</th>
+                  <th class="text-left px-4 py-3 font-medium text-slate-600">Tenant</th>
+                  <th class="text-left px-4 py-3 font-medium text-slate-600">Login Terakhir</th>
+                  <th class="text-right px-4 py-3 font-medium text-slate-600">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="userList"></tbody>
+            </table>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </main>
+
+  <!-- MODAL TENANT -->
+  <div id="tenantModal" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+    <div class="bg-white rounded-xl p-6 w-full max-w-md">
+      <h3 class="font-bold text-lg mb-4" id="tenantModalTitle">Tambah Tenant Baru</h3>
+      <form id="tenantForm" class="space-y-3">
+        <input type="hidden" name="id">
+        <div>
+          <label class="block text-sm font-medium mb-1">Slug (unik, lowercase)</label>
+          <input name="slug" required placeholder="mis: toko-online" class="w-full px-3 py-2 border rounded-lg font-mono text-sm">
+          <p class="text-xs text-slate-500 mt-1">Dipakai di widget: <code>data-tenant="slug"</code></p>
+        </div>
+        <div>
+          <label class="block text-sm font-medium mb-1">Nama (display)</label>
+          <input name="name" required placeholder="mis: Toko Online Sejahtera" class="w-full px-3 py-2 border rounded-lg">
+        </div>
+        <div>
+          <label class="block text-sm font-medium mb-1">Warna Tema</label>
+          <input name="themeColor" type="color" value="#2563eb" class="w-full h-10 border rounded-lg">
+        </div>
+        <div class="flex gap-2 justify-end pt-2">
+          <button type="button" id="cancelTenantBtn" class="px-4 py-2 text-slate-600 hover:bg-slate-100 rounded-lg">Batal</button>
+          <button type="submit" class="px-4 py-2 bg-blue-600 text-white rounded-lg">Simpan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL USER -->
+  <div id="userModal" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+    <div class="bg-white rounded-xl p-6 w-full max-w-md">
+      <h3 class="font-bold text-lg mb-4" id="userModalTitle">Tambah User</h3>
+      <form id="userForm" class="space-y-3">
+        <input type="hidden" name="id">
+        <div>
+          <label class="block text-sm font-medium mb-1">Email</label>
+          <input name="email" type="email" required class="w-full px-3 py-2 border rounded-lg">
+        </div>
+        <div id="passwordField">
+          <label class="block text-sm font-medium mb-1">Password</label>
+          <input name="password" type="password" class="w-full px-3 py-2 border rounded-lg" minlength="6">
+          <p class="text-xs text-slate-500 mt-1">Minimal 6 karakter</p>
+        </div>
+        <div>
+          <label class="block text-sm font-medium mb-1">Nama</label>
+          <input name="name" required class="w-full px-3 py-2 border rounded-lg">
+        </div>
+        <div>
+          <label class="block text-sm font-medium mb-1">Role</label>
+          <select name="role" class="w-full px-3 py-2 border rounded-lg">
+            <option value="tenant_admin">Tenant Admin</option>
+            <option value="tenant_operator">Tenant Operator</option>
+            <option value="super">Super Admin</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-sm font-medium mb-1">Tenant</label>
+          <select name="tenantId" class="w-full px-3 py-2 border rounded-lg">
+            <option value="">-- Tanpa Tenant (Super) --</option>
+          </select>
+        </div>
+        <div class="flex gap-2 justify-end pt-2">
+          <button type="button" id="cancelUserBtn" class="px-4 py-2 text-slate-600 hover:bg-slate-100 rounded-lg">Batal</button>
+          <button type="submit" class="px-4 py-2 bg-blue-600 text-white rounded-lg">Simpan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL RESET PASSWORD -->
+  <div id="resetPassModal" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+    <div class="bg-white rounded-xl p-6 w-full max-w-md">
+      <h3 class="font-bold text-lg mb-1">🔑 Reset Password</h3>
+      <p class="text-sm text-slate-500 mb-4" id="resetPassInfo">—</p>
+      <form id="resetPassForm" class="space-y-3">
+        <input type="hidden" name="userId">
+        <div>
+          <label class="block text-sm font-medium mb-1">Password Baru</label>
+          <input name="newPassword" type="password" required minlength="6" class="w-full px-3 py-2 border rounded-lg">
+          <p class="text-xs text-slate-500 mt-1">Minimal 6 karakter</p>
+        </div>
+        <div>
+          <label class="block text-sm font-medium mb-1">Konfirmasi Password</label>
+          <input name="confirmPassword" type="password" required class="w-full px-3 py-2 border rounded-lg">
+        </div>
+        <div class="flex gap-2 justify-end pt-2">
+          <button type="button" id="cancelResetBtn" class="px-4 py-2 text-slate-600 hover:bg-slate-100 rounded-lg">Batal</button>
+          <button type="submit" class="px-4 py-2 bg-amber-500 hover:bg-amber-600 text-white rounded-lg">Reset Password</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL CHANGE OWN PASSWORD -->
+  <div id="changePassModal" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+    <div class="bg-white rounded-xl p-6 w-full max-w-md">
+      <h3 class="font-bold text-lg mb-1">🔑 Ganti Password</h3>
+      <p class="text-sm text-slate-500 mb-4">Ganti password akun Anda sendiri</p>
+      <form id="changePassForm" class="space-y-3">
+        <div>
+          <label class="block text-sm font-medium mb-1">Password Lama</label>
+          <input name="oldPassword" type="password" required class="w-full px-3 py-2 border rounded-lg">
+        </div>
+        <div>
+          <label class="block text-sm font-medium mb-1">Password Baru</label>
+          <input name="newPassword" type="password" required minlength="6" class="w-full px-3 py-2 border rounded-lg">
+        </div>
+        <div>
+          <label class="block text-sm font-medium mb-1">Konfirmasi Password Baru</label>
+          <input name="confirmPassword" type="password" required class="w-full px-3 py-2 border rounded-lg">
+        </div>
+        <div class="flex gap-2 justify-end pt-2">
+          <button type="button" id="cancelChangeBtn" class="px-4 py-2 text-slate-600 hover:bg-slate-100 rounded-lg">Batal</button>
+          <button type="submit" class="px-4 py-2 bg-blue-600 text-white rounded-lg">Ganti Password</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
